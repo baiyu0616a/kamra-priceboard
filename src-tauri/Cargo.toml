@@ -3,6 +3,7 @@ name = "kamra-priceboard"
 version = "0.1.0"
 description = "KamraPMS 酒店电子房价牌客户端"
 authors = ["Kamra Price Board"]
+license = "MIT"
 edition = "2021"
 rust-version = "1.77.2"
 

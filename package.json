@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "description": "KamraPMS 酒店电子房价牌 Windows 桌面客户端",
+  "license": "MIT",
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc --noEmit -p tsconfig.json && vite build",
