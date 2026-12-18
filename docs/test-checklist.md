@@ -116,7 +116,7 @@ Rust 单元测试覆盖：`normalize_base`（地址校验）、`rewrite_logo_url
 
 ## 三、已知限制 / 说明
 
-1. 本机测试用的 管理员账号 个人 API Key 权限过大，正式部署建议换成 scope 为 `frontdesk.read` 的服务账号（见 `docs/phase1-api-mapping.md` §5）。
+1. 本机测试用的 API Key 权限过大（全角色，非最小权限）；程序本身只需要这一对 API Key + API Secret。正式部署建议换成 scope 为 `frontdesk.read` 的专用凭据（见 `docs/phase1-api-mapping.md` §5），在设置页填入新的 Key / Secret 即可。
 2. 开机自启动：安装后默认关闭，需要人工开启一次（符合"首次安装后可以启用自启动"，且避免 MSI 静默安装时就写启动项）。
 3. 单屏环境且「默认展示显示器」设为第二台时，自动回退主屏；设置页会显示「当前未连接 · 自动回退主显示器」。
 4. 房型补充信息（床型/面积）PMS 接口不返回，界面不展示（已确认默认项）。

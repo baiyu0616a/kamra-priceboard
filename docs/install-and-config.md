@@ -50,14 +50,15 @@ Windows 设置 → 应用 → 找到「KamraPriceBoard」→ 卸载。
 
 ### API 凭据从哪来
 
-- 需要一个 KamraPMS 的 API Key / Secret，对应身份需具备以下接口权限（角色 `Front Desk` 即可，或使用 scope 为 `frontdesk.read` 的服务账号）：
+- **客户端只需要 API Key 与 API Secret 两项**（设置页只有这两个凭据输入框，不需要账号、用户名或密码）；鉴权头为 `Authorization: token <API Key>:<API Secret>`。
+- 该 API Key 对应的权限需覆盖以下接口（角色 `Front Desk` 即可，或使用服务端创建的 scope 为 `frontdesk.read` 的 API 凭据）：
   - `kamra.apps.property_profile`
   - `kamra.api.booking_options`
   - `kamra.api.get_quote`
   - `kamra.api.availability_calendar`
   - `kamra.api.front_desk_snapshot`（仅取营业日期）
-- 生成位置：KamraPMS 界面「开发者 / API」或由 IT 在服务端创建（服务账号见 `docs/phase1-api-mapping.md` §5）。
-- **建议**：正式部署使用专用服务账号（scope `frontdesk.read`、限定物业），不要长期使用 管理员账号的个人 key。
+- 获取方式：在 KamraPMS 服务端由管理员生成 API Key / Secret（如为「电子价牌」创建专用服务凭据，scope `frontdesk.read`、限定物业），把生成的一对 Key / Secret 填入设置页即可；详见 `docs/phase1-api-mapping.md` §5。
+- **建议**：正式部署使用专用服务凭据（scope `frontdesk.read`、限定本物业），不要长期使用权限过大的个人 API 凭据（全角色 key 可调用所有接口）。
   服务端创建方式：
   ```python
   from kamra.service_accounts import create_service_account
@@ -128,7 +129,7 @@ Windows 设置 → 应用 → 找到「KamraPriceBoard」→ 卸载。
 | 现象 | 可能原因与处理 |
 |---|---|
 | 页面显示「尚未配置 PMS 连接」 | 未保存 API 凭据：右键 → 设置 → 填写 API Key/Secret → 保存 |
-| 右上角「连接异常」+ 设置页连接测试 401 | API Key/Secret 错误或已失效：向 PMS 管理员重新获取并保存 |
+| 右上角「连接异常」+ 设置页连接测试 401 | API Key/Secret 错误或已失效：请 PMS 管理员重新生成/提供一对 API Key 与 API Secret，在设置页填入后保存 |
 | 连接测试 403 | 凭据角色/scope 不足（缺 `Front Desk` 或 `frontdesk.read`），或物业名不对 |
 | 连接测试 400/417 | 物业名称不存在：核对 KamraPMS 中的 Property 名称 |
 | 网络连接失败 | PMS 地址写错、PMS 未启动或网络不通：先 `ping` / 浏览器访问 `http://<地址>:8080/api/method/ping` 应返回 `{"message":"pong"}` |

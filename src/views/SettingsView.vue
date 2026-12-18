@@ -387,7 +387,7 @@ onMounted(() => {
                 autocomplete="new-password"
               />
               <p class="field__hint">
-                凭据状态：
+                仅需 API Key 与 API Secret 两项，无需账号或密码。凭据状态：
                 <span v-if="credentialsSaved" class="tag tag--ok">已保存到 Windows 凭据管理器</span>
                 <span v-else class="tag tag--muted">未保存</span>
                 <button

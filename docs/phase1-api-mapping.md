@@ -10,7 +10,7 @@
 1. KamraPMS 是 Frappe v16 应用，业务接口全部为 `POST /api/method/<dotted.method>`，无 OpenAPI/Swagger（`/swagger`、`/openapi.json`、`/api-docs` 实测 404）。响应统一包在 `{"message": ...}` 中。
 2. 目标服务 `http://pms.example.local:8080/` 实测版本 **2.8.9**（本机 `<本地 kamra-pms 源码目录>` checkout 为 2.7.9，落后 1 个 minor；以下标注【实测 2.8.9】的字段以服务端真实返回为准）。
 3. 公开（免鉴权）接口**不可用**：`public_api.showcase` / `search_stay` 返回 417 `Online booking is not enabled for this property.`，必须鉴权。
-4. 认证：`Authorization: token <api_key>:<api_secret>`（Frappe Token）**实测通过**；无需 Bearer / OAuth。当前提供的凭据属于 管理员账号（全角色），见 §5 安全建议。
+4. 认证：`Authorization: token <api_key>:<api_secret>`（Frappe Token）**实测通过**；无需 Bearer / OAuth，也不需要账号/用户名/密码——客户端只使用 API Key + API Secret 两项。当前联调用的 API 凭据为全角色权限（非最小权限），见 §5 安全建议。
 5. 接口选型已用真实数据定案（§4）：**价格用 `api.get_quote`，剩余房量用 `api.availability_calendar`，酒店信息用 `apps.property_profile`，房型用 `api.booking_options`，营业日期用 `api.front_desk_snapshot.business_date`**。这五个接口全部被服务账号 scope `frontdesk.read` 覆盖 → **方案 A 成立**。
 
 ---
@@ -19,7 +19,7 @@
 
 | 接口 | HTTP | 实测结果 |
 |---|---|---|
-| `kamra.api.whoami`（带 Token） | 200 | `user: "<管理员账号>"`，含全部角色（Front Desk / Revenue Manager / Kamra Agent / Kamra Service Account …） |
+| `kamra.api.whoami`（带 Token） | 200 | `user: "<API 凭据关联用户>"`，含全部角色（Front Desk / Revenue Manager / Kamra Agent / Kamra Service Account …） |
 | `kamra.api.my_properties` | 200 | `[{"name":"示例酒店","property_name":"示例酒店","city":"示例市"}]` |
 | `kamra.apps.property_profile` | 200 | 见 §2.2 完整样例 |
 | `kamra.reports.business_date` | 200 | `{"property":"示例酒店","business_date":"2026-12-18","calendar_date":"2026-12-18"}` |
@@ -173,15 +173,15 @@
 
 ### 5.1 当前凭据
 
-- 提供的 `api_key/api_secret` 实测对应 管理员账号（全角色）。**能跑通全部接口**，可用于联调与开发验证。
-- **建议（非阻塞）**：正式部署前请 IT 在服务端建一个专用服务账号，只开 `frontdesk.read` + 物业 `示例酒店`：
+- 当前联调用的 `api_key / api_secret` 实测为全角色权限（**能跑通全部接口**），仅用于联调与开发验证。客户端只需要这一对 API Key + API Secret，**不需要**账号、用户名或密码。
+- **建议（非阻塞）**：正式部署前请 IT 在服务端生成一对专用凭据（服务账号，只开 `frontdesk.read` + 物业 `示例酒店`），把新的 Key / Secret 填进设置页即可：
   ```python
   from kamra.service_accounts import create_service_account
   create_service_account("电子价牌", ["frontdesk.read"], ["示例酒店"])
   # 返回 api_key / api_secret（仅显示一次）；可用 rotate_service_account_key / revoke_service_account 管理
   ```
-  本客户端用到的 5 个接口全部在该 scope 内；`whoami` / `ping` / `default_property` 免登录。当前 管理员账号 key 不写入任何文件。
-- 若后续换服务账号：同一 Token 头，只需换设置页里的 key/secret，客户端代码零改动。
+  本客户端用到的 5 个接口全部在该 scope 内；`whoami` / `ping` / `default_property` 免登录。联调用的 Key / Secret 不写入任何代码与配置文件（运行时只存 Windows 凭据管理器）。
+- 若后续换专用凭据：同一 Token 头，只需在设置页换 Key / Secret，客户端代码零改动。
 
 ### 5.2 凭据存储与使用约束（实现约定）
 
@@ -202,7 +202,7 @@
 
 | # | 问题 | 默认（无异议即按此做） |
 |---|---|---|
-| 1 | 凭据用当前的 管理员账号 key，还是换 `frontdesk.read` 服务账号？ | 先用当前 key 联调；正式安装前可无缝换服务账号（同一 Token 头） |
+| 1 | 联调凭据用当前的全角色 key，还是直接换 `frontdesk.read` 服务凭据？ | 先用当前 key 联调；正式安装前可无缝换成服务凭据（同一 Token 头，设置页只改 Key / Secret） |
 | 2 | 「家庭房」0 间房仍显示为「已售罄 · 0 间」？ | 是（符合"售罄房型必须保留"） |
 | 3 | 房型顺序沿用 PMS `base_price` 升序（示例 100→220）？ | 是；设置页可后续加"升序/降序"开关（默认升序） |
 | 4 | 营业日期用 PMS `business_date`（夜审后领先日历日），PMS 不可达时回退本机日期并显示"连接异常"？ | 是 |

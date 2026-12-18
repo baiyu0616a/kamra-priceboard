@@ -89,7 +89,7 @@ Rust PmsService（并发保护 + TTL 缓存 + 统一错误分类）
    └─ kamra.api.get_quote ×N              （1 晚 / 2 成人 / 仅房费，取含税总价 amount_after_tax）
 ```
 
-鉴权：`Authorization: token <api_key>:<api_secret>`。接口全部命中服务账号 scope `frontdesk.read`（详见 `docs/phase1-api-mapping.md`）。
+鉴权：`Authorization: token <api_key>:<api_secret>`（设置页只需填 API Key 与 API Secret 两项，不需要账号/用户名/密码）。接口全部命中 scope `frontdesk.read`（详见 `docs/phase1-api-mapping.md`）。
 
 ## 非敏感配置（`%APPDATA%\com.kamra.priceboard\settings.json`，key `settings`）
 
