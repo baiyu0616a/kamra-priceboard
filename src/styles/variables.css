@@ -1,0 +1,185 @@
+/* ============================================================================
+ * 设计令牌：高级暖白 + 深灰文字 + 鼠尾草绿点缀（浅色＝默认）
+ * 深色主题：html[data-theme="dark"] 覆盖同名令牌，组件只引用令牌不写死颜色。
+ * 标题字体：html[data-title-font="kebao"] 时 --font-display 指向内置「可画榜书 CN」，
+ *           默认（或 "default"）保持现有系统无衬线字体。
+ * ========================================================================== */
+:root {
+  /* 基础色板 */
+  --color-bg-page: #f4f3ef;
+  --color-bg-card: #ffffff;
+  --color-bg-elevated: #ffffff;
+  --color-text-primary: #343630;
+  --color-text-secondary: #85877e;
+  --color-text-price: #52634d;
+
+  /* 鼠尾草绿点缀 */
+  --color-sage: #52634d;
+  --color-sage-hover: #46563f;
+  --color-sage-soft: #a8ba96;
+  --color-sage-faint: #e8eee2;
+  --color-primary-btn-fg: #ffffff;
+
+  /* 库存状态：低饱和 */
+  --color-ok-bg: #e8eee2;
+  --color-ok-fg: #4f6247;
+  --color-tight-bg: #f7ebdf;
+  --color-tight-fg: #a8663a;
+  --color-soldout-bg: #ecece8;
+  --color-soldout-fg: #8b8d85;
+
+  /* 卡片左侧状态条 */
+  --color-bar-ok: #a8ba96;
+  --color-bar-tight: #d9a273;
+  --color-bar-soldout: #c9c9c4;
+
+  /* 售罄卡片（中性灰） */
+  --color-card-soldout-bg: #f7f6f2;
+  --color-card-soldout-border: #e4e2da;
+  --color-card-soldout-text: #6e7067;
+  --color-card-soldout-price: #8b8d85;
+
+  /* 边框与交互表面 */
+  --color-border: #e6e4dc;
+  --color-border-strong: #d8d6cc;
+  --color-hover-bg: #f4f3ef;
+  --color-input-bg: #ffffff;
+  --color-placeholder: #a9aba2;
+  --color-kbd-bg: #ffffff;
+  --color-focus-ring: rgba(168, 186, 150, 0.28);
+
+  /* 语义提示 */
+  --color-danger: #a8553a;
+  --color-danger-bg: #fbf0e6;
+  --color-danger-border: #e8cdb2;
+  --color-danger-fg: #96522f;
+  --color-solid-danger-bg: #b7694a;
+  --color-solid-danger-bg-hover: #a85e40;
+  --color-solid-danger-border: #c98a68;
+  --color-ok-soft-bg: #f2f6ee;
+  --color-ok-soft-border: #c9d8bd;
+  --color-success-bg: #e8eee2;
+  --color-success-border: #cfdcc4;
+  --color-success-fg: #4f6247;
+  --color-warn-bg: #fbf0e6;
+  --color-warn-border: #e8cdb2;
+  --color-warn-fg: #96522f;
+  --color-mock-border: #d9b48f;
+  --color-danger-link: #a8553a;
+
+  /* 浮层 */
+  --color-overlay: rgba(46, 48, 42, 0.32);
+  --color-toast-bg: rgba(52, 54, 48, 0.92);
+  --color-toast-fg: #f6f5f1;
+
+  /* 开关 */
+  --color-switch-track: #d8d6cc;
+  --color-switch-knob: #ffffff;
+
+  /* 字体 */
+  --font-sans: "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans SC",
+    "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-numeric: "DIN Alternate", "Bahnschrift", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  /* 标题字体（品牌名 / 今日房价）：默认沿用现有系统字体，可在设置页切换为「可画榜书 CN」 */
+  --font-display: var(--font-sans);
+
+  /* 圆角与阴影（克制使用） */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --shadow-card: 0 1px 2px rgba(52, 54, 48, 0.04), 0 6px 18px rgba(52, 54, 48, 0.05);
+  --shadow-menu: 0 10px 30px rgba(40, 42, 36, 0.16), 0 2px 6px rgba(40, 42, 36, 0.08);
+
+  /* 布局节奏 */
+  --page-pad-x: clamp(24px, 4.2vmin, 56px);
+  --page-pad-y: clamp(22px, 4vmin, 52px);
+}
+
+/* 标题字体切换：可画榜书 CN */
+html[data-title-font="kebao"] {
+  --font-display: "KebaoBangshuCN", var(--font-sans);
+}
+
+/* 标题字体切换：显式默认（系统无衬线） */
+html[data-title-font="default"] {
+  --font-display: var(--font-sans);
+}
+
+/* 使用榜书字体时取消合成加粗，避免毛笔笔画被描粗失真 */
+html[data-title-font="kebao"] .brand__name,
+html[data-title-font="kebao"] .rate-head__title {
+  font-weight: 400;
+  letter-spacing: 0.05em;
+}
+
+/* ============================================================================
+ * 深色主题（夜晚 / 手动深色）
+ * ========================================================================== */
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-bg-page: #151714;
+  --color-bg-card: #1e211d;
+  --color-bg-elevated: #242822;
+  --color-text-primary: #ecebe3;
+  --color-text-secondary: #9da092;
+  --color-text-price: #b9cda6;
+
+  --color-sage: #8ea67c;
+  --color-sage-hover: #9db68a;
+  --color-sage-soft: #7f976e;
+  --color-sage-faint: #2a3324;
+  --color-primary-btn-fg: #12140f;
+
+  --color-ok-bg: #263122;
+  --color-ok-fg: #a9c596;
+  --color-tight-bg: #3a2c20;
+  --color-tight-fg: #e2aa7a;
+  --color-soldout-bg: #2a2c27;
+  --color-soldout-fg: #8f9288;
+
+  --color-bar-ok: #7f976e;
+  --color-bar-tight: #c08a5a;
+  --color-bar-soldout: #55594f;
+
+  --color-card-soldout-bg: #1a1d19;
+  --color-card-soldout-border: #2a2e27;
+  --color-card-soldout-text: #8e9187;
+  --color-card-soldout-price: #7c7f75;
+
+  --color-border: #2e322b;
+  --color-border-strong: #3c4138;
+  --color-hover-bg: #262a24;
+  --color-input-bg: #1a1d19;
+  --color-placeholder: #6b6f64;
+  --color-kbd-bg: #1e211d;
+  --color-focus-ring: rgba(142, 166, 124, 0.35);
+
+  --color-danger: #e09a7c;
+  --color-danger-bg: #35251d;
+  --color-danger-border: #5a3d2e;
+  --color-danger-fg: #f0b596;
+  --color-solid-danger-bg: #b7694a;
+  --color-solid-danger-bg-hover: #c97757;
+  --color-solid-danger-border: #c98a68;
+  --color-ok-soft-bg: #202a1c;
+  --color-ok-soft-border: #3a4a32;
+  --color-success-bg: #243020;
+  --color-success-border: #3a4a32;
+  --color-success-fg: #b2cc9d;
+  --color-warn-bg: #35271d;
+  --color-warn-border: #5a3d2e;
+  --color-warn-fg: #f0b596;
+  --color-mock-border: #7a5a3c;
+  --color-danger-link: #e09a7c;
+
+  --color-overlay: rgba(0, 0, 0, 0.56);
+  --color-toast-bg: rgba(236, 234, 226, 0.94);
+  --color-toast-fg: #1b1d18;
+
+  --color-switch-track: #3c4138;
+  --color-switch-knob: #f0eee7;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 22px rgba(0, 0, 0, 0.32);
+  --shadow-menu: 0 12px 34px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.4);
+}

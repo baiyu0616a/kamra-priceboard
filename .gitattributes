@@ -1,0 +1,8 @@
+# 统一使用 LF 行尾；二进制资源不做换行转换
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.icns binary
+*.woff2 binary
+*.ttf binary
+*.bmp binary

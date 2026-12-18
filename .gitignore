@@ -1,0 +1,24 @@
+# 依赖与构建产物
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# 工作区内部数据（记忆/会话，含敏感记录，不入库）
+.workbuddy/
+
+# 本地环境
+.env
+.env.*
+*.local
+
+# 编辑器 / 系统
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# 日志
+*.log
+npm-debug.log*

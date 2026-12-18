@@ -1,0 +1,8 @@
+/* 内置标题字体：可画榜书 CN（来源：可画榜书CN字体包.zip → 可画榜书CN.woff2） */
+@font-face {
+  font-family: "KebaoBangshuCN";
+  src: url("../assets/fonts/kebao-bangshu-cn.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
