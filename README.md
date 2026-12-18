@@ -6,6 +6,12 @@
 
 > 文档索引：安装与配置 [`docs/install-and-config.md`](docs/install-and-config.md) · 接口映射与实测 [`docs/phase1-api-mapping.md`](docs/phase1-api-mapping.md) · 测试记录与现场复核 [`docs/test-checklist.md`](docs/test-checklist.md)
 
+## 界面预览
+
+![界面预览：浅色（默认字体）与深色（可画榜书 CN）](docs/preview.png)
+
+> 左：浅色主题 · 默认系统字体；右：深色主题 · 内置「可画榜书 CN」标题字体。图中数据为脱敏 Mock 示例（右上角已标注「MOCK 数据 · 非实时」）。
+
 ## 环境要求（开发）
 
 | 组件 | 版本 | 说明 |
