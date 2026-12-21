@@ -9,7 +9,7 @@
 | 用途 | **仅展示退房时间**（方案 C） | **不改变取数**：日期、房价、剩余房量仍按 KamraPMS 营业日（`business_date`）与现有接口；不做“到点切次日” |
 | 切日标题（Q2） | 标题自动切换（推荐） | 因选定 C 仅展示、不切日，此项**不启用**：中央标题固定「今日房价」、日期仍按营业日（若后续想启用“到点切次日 + 标题自动切换”，按 §2 实施即可） |
 | 默认值 | 固定 `12:00` | 不与 PMS `checkout_time` 自动同步；设置页可改 |
-| 页面展示 | **页脚显示** | 页脚：「房价与剩余房量由 KamraPMS 提供 · 退房时间 HH:MM」 |
+| 页面展示 | **页脚显示** → 20:30 优化为**标题区日期下方胶囊徽标** | 标题/日期正下方带边框胶囊「退房时间 HH:MM」（时间加粗、鼠尾草色、卡片底色，深浅主题均有描边），比页脚小字醒目；页脚恢复为只显示「房价与剩余房量由 KamraPMS 提供」 |
 
 > 若你的本意其实是“到点切次日”（方案 A），告诉我即可按 §2 的规则追加实施（会改变日期/房价/房量取数夜）。
 
@@ -98,7 +98,7 @@
 - Rust `settings.rs`：`Settings` 新增 `checkout_time: String`（默认 `"12:00"`），`normalize_checkout_time()` 校验/规范化（接受 `H:MM`/`HH:MM`，输出 `HH:MM`；小时 00–23、分钟 00–59；非法、缺省回退 `12:00`）；`sanitized()` 调用；新增单测 `checkout_time_default_normalize_and_fallback`（`cargo test` 共 **17 passed**）。
 - TS `types/window.ts`：`AppSettings.checkoutTime`、`DEFAULT_SETTINGS.checkoutTime = "12:00"`。
 - `SettingsView.vue`：「外观」区新增「退房钟点时间」输入（24 小时制 `HH:MM`，最长 5 位，默认占位 `12:00`）+ 校验提示 + 保存 payload + 回填。
-- `DisplayView.vue`：页脚改为「房价与剩余房量由 KamraPMS 提供 · 退房时间 {{ checkoutLabel }}」；`checkoutLabel` 对非法/缺失值回退 `12:00`，仅展示，不参与任何日期/报价/房量计算。
+- `DisplayView.vue`：最初页脚改为「房价与剩余房量由 KamraPMS 提供 · 退房时间 {{ checkoutLabel }}」；**20:30 按反馈“页脚不够明显”优化**：退房时间改由 `RateHeader.vue` 在日期正下方渲染为带边框胶囊（`退房时间` 标签 + 加粗鼠尾草色时间 `HH:MM`，卡片底 + 细描边 + 轻阴影，深浅主题自适应），页脚恢复为只显示「房价与剩余房量由 KamraPMS 提供」；`checkoutLabel` 对非法/缺失值回退 `12:00`，仅展示，不参与任何日期/报价/房量计算。
 - `useRoomRates.ts`：仅浏览器 Mock 预览支持 `?checkout=HH:MM` 覆盖（非 Tauri 环境）。
 - 文档：README、`docs/install-and-config.md`、本规格、测试记录；README 预览图按新页脚重新生成。
 

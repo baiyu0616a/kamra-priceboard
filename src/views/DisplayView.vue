@@ -188,7 +188,11 @@ onBeforeUnmount(() => {
       />
     </header>
 
-    <RateHeader :business-date="businessDate" :date-fallback="dateFallback" />
+    <RateHeader
+      :business-date="businessDate"
+      :date-fallback="dateFallback"
+      :checkout-label="checkoutLabel"
+    />
 
     <!-- 首次加载 -->
     <section v-if="!state.loaded" class="board__state" aria-live="polite">
@@ -254,8 +258,6 @@ onBeforeUnmount(() => {
 
     <footer class="board__foot">
       <span>房价与剩余房量由 KamraPMS 提供</span>
-      <span class="board__foot-sep" aria-hidden="true">·</span>
-      <span>退房时间 {{ checkoutLabel }}</span>
     </footer>
   </main>
 </template>
@@ -423,9 +425,5 @@ onBeforeUnmount(() => {
   color: var(--color-text-secondary);
   padding-top: clamp(2px, 0.6vmin, 6px);
   font-variant-numeric: tabular-nums;
-}
-
-.board__foot-sep {
-  opacity: 0.55;
 }
 </style>

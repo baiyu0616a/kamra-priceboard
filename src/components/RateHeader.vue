@@ -7,6 +7,8 @@ const props = defineProps<{
   businessDate: string;
   /** 营业日期是否为本机日期回退值（PMS 营业日期不可得时为 true） */
   dateFallback?: boolean;
+  /** 退房钟点时间（HH:MM）；在日期下方以醒目胶囊展示，空串不显示 */
+  checkoutLabel?: string;
 }>();
 
 const dateText = computed(() => formatBusinessDate(props.businessDate));
@@ -21,6 +23,12 @@ const dateText = computed(() => formatBusinessDate(props.businessDate));
       <span v-if="dateFallback" class="rate-head__hint" title="PMS 营业日期暂不可得，使用本机日期">
         本机日期
       </span>
+    </p>
+
+    <!-- 退房钟点时间：放在标题/日期正下方，带边框胶囊 + 加粗时间，远距离也能看清 -->
+    <p v-if="checkoutLabel" class="rate-head__checkout">
+      <span class="rate-head__checkout-label">退房时间</span>
+      <span class="rate-head__checkout-time">{{ checkoutLabel }}</span>
     </p>
   </section>
 </template>
@@ -71,5 +79,35 @@ const dateText = computed(() => formatBusinessDate(props.businessDate));
   border-radius: 999px;
   background: var(--color-tight-bg);
   color: var(--color-tight-fg);
+}
+
+.rate-head__checkout {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  margin: clamp(8px, 1.2vmin, 14px) auto 0;
+  padding: clamp(4px, 0.7vmin, 7px) clamp(14px, 2.2vmin, 22px);
+  border-radius: 999px;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-bg-card);
+  box-shadow: var(--shadow-card);
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.rate-head__checkout-label {
+  font-size: clamp(12.5px, 1.75vmin, 15px);
+  font-weight: 550;
+  letter-spacing: 0.08em;
+  color: var(--color-text-secondary);
+}
+
+.rate-head__checkout-time {
+  font-family: var(--font-numeric);
+  font-size: clamp(17px, 2.35vmin, 21px);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--color-text-price);
+  font-variant-numeric: tabular-nums;
 }
 </style>
