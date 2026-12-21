@@ -1187,26 +1187,36 @@ mod tests {
 		assert_eq!(quote.get("amount_after_tax").and_then(|v| v.as_f64()), Some(100.0));
 	}
 
-	// 冒烟/联调辅助：临时把环境变量里的凭据写入凭据管理器（跑完请执行 live_clear_token）
-	#[test]
-	#[ignore = "manual smoke helper: seeds credentials into Windows Credential Manager"]
-	fn live_seed_token() {
-		let key = std::env::var("KAMRA_TEST_KEY").expect("KAMRA_TEST_KEY env required");
-		let secret = std::env::var("KAMRA_TEST_SECRET").expect("KAMRA_TEST_SECRET env required");
-		credentials::save_token(&key, &secret).unwrap();
-		println!("token seeded");
+	/// 凭据守卫：测试前备份用户已有凭据并临时换入测试凭据，Drop 时恢复原值（含断言失败/提前 panic）。
+	/// 绝不在无备份的情况下覆盖或删除用户已保存的 API Key / Secret。
+	struct CredentialGuard {
+		previous: Option<(String, String)>,
 	}
 
-	#[test]
-	#[ignore = "manual smoke helper: removes stored credentials"]
-	fn live_clear_token() {
-		credentials::delete_token().unwrap();
-		println!("token cleared");
+	impl CredentialGuard {
+		fn capture_and_swap_in(key: &str, secret: &str) -> Self {
+			let previous = credentials::load_token().ok().flatten();
+			credentials::save_token(key, secret).expect("failed to save test credential");
+			Self { previous }
+		}
+	}
+
+	impl Drop for CredentialGuard {
+		fn drop(&mut self) {
+			match &self.previous {
+				Some((k, s)) => {
+					let _ = credentials::save_token(k, s);
+				}
+				None => {
+					let _ = credentials::delete_token();
+				}
+			}
+		}
 	}
 
 	// 实网测试：需要环境变量 KAMRA_TEST_KEY / KAMRA_TEST_SECRET（可选 KAMRA_TEST_URL）
 	// 运行：cargo test live_fetch_board -- --ignored --nocapture
-	// 注意：测试期间会临时写入凭据管理器条目，结束后恢复原值。
+	// 注意：通过 CredentialGuard 备份并恢复原有凭据，测试结束不会丢失已保存的密钥。
 	#[test]
 	#[ignore = "requires live KamraPMS credentials via env"]
 	fn live_fetch_board() {
@@ -1219,22 +1229,11 @@ mod tests {
 			assert!(test.ok, "test_connection failed: {test:?}");
 			println!("test_connection: ok, property={:?}, hotel={:?}", test.property, test.hotel_name);
 
-			let previous = credentials::load_token().ok().flatten();
-			credentials::save_token(&key, &secret).unwrap();
+			let _credential_guard = CredentialGuard::capture_and_swap_in(&key, &secret);
 			let service = PmsService::new();
 			let mut settings = Settings::default();
 			settings.pms_url = url.clone();
 			let result = service.fetch_board(&settings).await;
-
-			// 恢复原凭据状态，避免污染本机
-			match previous {
-				Some((k, s)) => {
-					let _ = credentials::save_token(&k, &s);
-				}
-				None => {
-					let _ = credentials::delete_token();
-				}
-			}
 
 			let snap = result.expect("fetch_board failed");
 			println!(

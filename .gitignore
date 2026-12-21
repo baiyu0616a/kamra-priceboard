@@ -22,3 +22,6 @@ Thumbs.db
 # 日志
 *.log
 npm-debug.log*
+
+# WorkBuddy 画布/临时文件
+*.miora
