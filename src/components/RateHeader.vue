@@ -84,29 +84,30 @@ const dateText = computed(() => formatBusinessDate(props.businessDate));
 .rate-head__checkout {
   display: inline-flex;
   align-items: center;
-  gap: 0.5em;
-  margin: clamp(8px, 1.2vmin, 14px) auto 0;
-  padding: clamp(4px, 0.7vmin, 7px) clamp(14px, 2.2vmin, 22px);
+  gap: 0.55em;
+  /* 醒目徽标：鼠尾草浅底 + 描边 + 加粗大号时间 */
+  margin: clamp(10px, 1.6vmin, 18px) auto 0;
+  padding: clamp(6px, 1.05vmin, 10px) clamp(18px, 2.8vmin, 28px);
   border-radius: 999px;
-  border: 1px solid var(--color-border-strong);
-  background: var(--color-bg-card);
-  box-shadow: var(--shadow-card);
-  line-height: 1.15;
+  border: 1.5px solid var(--color-sage-soft);
+  background: var(--color-ok-bg);
+  box-shadow: 0 2px 10px rgba(82, 99, 77, 0.12);
+  line-height: 1.1;
   white-space: nowrap;
 }
 
 .rate-head__checkout-label {
-  font-size: clamp(12.5px, 1.75vmin, 15px);
-  font-weight: 550;
+  font-size: clamp(14px, 2.05vmin, 18px);
+  font-weight: 650;
   letter-spacing: 0.08em;
-  color: var(--color-text-secondary);
+  color: var(--color-ok-fg);
 }
 
 .rate-head__checkout-time {
   font-family: var(--font-numeric);
-  font-size: clamp(17px, 2.35vmin, 21px);
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  font-size: clamp(22px, 3.2vmin, 28px);
+  font-weight: 800;
+  letter-spacing: 0.02em;
   color: var(--color-text-price);
   font-variant-numeric: tabular-nums;
 }

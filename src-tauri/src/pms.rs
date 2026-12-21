@@ -23,7 +23,6 @@ const REQUEST_TIMEOUT_SECS: u64 = 15;
 const LOGO_TIMEOUT_SECS: u64 = 8;
 const LOGO_MAX_BYTES: usize = 2 * 1024 * 1024;
 const TTL_PROFILE: Duration = Duration::from_secs(600);
-const TTL_ROOM_TYPES: Duration = Duration::from_secs(600);
 const TTL_BUSINESS_DATE: Duration = Duration::from_secs(300);
 const QUOTE_ADULTS: u32 = 2;
 const QUOTE_CHILDREN: u32 = 0;
@@ -361,7 +360,8 @@ struct RawRoomType {
 struct PmsCache {
 	property: Option<(String, String)>,
 	profile: Option<(String, HotelInfo, Instant)>,
-	room_types: Option<(String, Vec<RawRoomType>, Instant)>,
+	/// 房型清单缓存：仅在 `booking_options` 请求失败时作为回退；成功时每轮刷新都会被最新列表覆盖
+	room_types: Option<(String, Vec<RawRoomType>)>,
 	business_date: Option<(String, String, Instant)>,
 	logo: Option<(String, Option<String>)>,
 }
@@ -444,7 +444,7 @@ impl PmsService {
 		let (business_date, business_date_source) = self.fetch_business_date(base, token, &property).await;
 		let check_out = add_days(&business_date, 1).unwrap_or_else(|| business_date.clone());
 
-		// 4. 房型清单（缓存 TTL 10 分钟；顺序即 PMS 排序 base_price asc）
+		// 4. 房型清单：每轮刷新向 PMS 取最新启用房型（顺序即 base_price asc）；失败时回退上次结果
 		let room_types = self.fetch_room_types(base, token, &property).await?;
 
 		// 5. 剩余房量：availability_calendar（每晚真实可售；失败则本次刷新失败，前端保留上次数据）
@@ -707,20 +707,16 @@ impl PmsService {
 		token: &(String, String),
 		property: &str,
 	) -> Result<Vec<RawRoomType>, PmsError> {
+		// 房型清单不做 TTL 缓存：每轮刷新都向 PMS 取最新启用房型（管理员禁用/新增房型后，
+		// 最迟下一轮刷新即同步到价牌）。仅当本次请求失败时回退到上次成功结果，避免整屏失败。
 		let key = Self::cache_key(base, property);
-		let now = Instant::now();
 		let stale: Option<Vec<RawRoomType>> = {
 			let cache = self
 				.cache
 				.lock()
 				.map_err(|_| PmsError::new("internal", "缓存锁异常"))?;
 			match &cache.room_types {
-				Some((k, list, at)) if k == &key => {
-					if now.duration_since(*at) < TTL_ROOM_TYPES {
-						return Ok(list.clone());
-					}
-					Some(list.clone())
-				}
+				Some((k, list)) if k == &key => Some(list.clone()),
 				_ => None,
 			}
 		};
@@ -740,7 +736,7 @@ impl PmsService {
 			}
 		};
 		if let Ok(mut cache) = self.cache.lock() {
-			cache.room_types = Some((key, list.clone(), now));
+			cache.room_types = Some((key, list.clone()));
 		}
 		Ok(list)
 	}
