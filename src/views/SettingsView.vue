@@ -83,6 +83,7 @@ const form = reactive({
   latitude: 23.6848,
   longitude: 113.0562,
   maxRoomsPerPage: 6,
+  checkoutTime: "12:00",
 });
 
 interface MonitorOption {
@@ -146,6 +147,11 @@ function validate(includeCredentials: boolean): string {
   if (!Number.isFinite(perPage) || !Number.isInteger(perPage) || perPage < 1 || perPage > 20) {
     return "单页最大房型数需为 1–20 之间的整数";
   }
+  const checkout = form.checkoutTime.trim();
+  const co = /^(\d{1,2}):(\d{2})$/.exec(checkout);
+  if (!co || Number(co[1]) > 23 || Number(co[2]) > 59) {
+    return "退房钟点时间格式应为 24 小时制 HH:MM（例如 12:00）";
+  }
   if (includeCredentials) {
     const hasKey = form.apiKey.trim().length > 0;
     const hasSecret = form.apiSecret.trim().length > 0;
@@ -167,6 +173,7 @@ function applySettingsToForm(settings: AppSettings): void {
   form.latitude = settings.latitude;
   form.longitude = settings.longitude;
   form.maxRoomsPerPage = settings.maxRoomsPerPage;
+  form.checkoutTime = settings.checkoutTime;
 }
 
 async function loadAll(): Promise<void> {
@@ -275,6 +282,7 @@ async function handleSave(): Promise<void> {
       latitude: Number(form.latitude),
       longitude: Number(form.longitude),
       maxRoomsPerPage: Math.trunc(Number(form.maxRoomsPerPage)),
+      checkoutTime: form.checkoutTime.trim().padStart(5, "0"),
     };
     const saved = await saveSettings(payload);
     applySettingsToForm(saved);
@@ -555,6 +563,29 @@ onMounted(() => {
           </div>
 
           <div class="field">
+            <label class="field__label" for="set-checkout-time">退房钟点时间</label>
+            <div class="field__control">
+              <div class="inline-control">
+                <input
+                  id="set-checkout-time"
+                  v-model="form.checkoutTime"
+                  class="input input--time"
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="5"
+                  placeholder="12:00"
+                  spellcheck="false"
+                  autocomplete="off"
+                />
+                <span class="unit">24 小时制 HH:MM</span>
+              </div>
+              <p class="field__hint">
+                默认 12:00，显示在价牌页脚（如「退房时间 12:00」）；仅用于展示，不改变房价与房量的取数日期（仍以 KamraPMS 营业日期为准）
+              </p>
+            </div>
+          </div>
+
+          <div class="field">
             <label class="field__label" for="set-lat">所在地坐标</label>
             <div class="field__control">
               <div class="inline-control">
@@ -813,6 +844,13 @@ onMounted(() => {
 .input--num {
   width: 110px;
   font-variant-numeric: tabular-nums;
+}
+
+.input--time {
+  width: 96px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
 }
 
 .select {

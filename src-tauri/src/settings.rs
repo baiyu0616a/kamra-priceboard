@@ -34,6 +34,8 @@ pub struct Settings {
 	pub longitude: f64,
 	/// 单页最多显示的房型数（默认 6）；房型数量超过该值或屏幕高度放不下时自动分页轮播
 	pub max_rooms_per_page: u32,
+	/// 退房钟点时间 `HH:MM`（24 小时制，默认 "12:00"）：仅用于在价牌页脚展示，不影响房价/房量取数
+	pub checkout_time: String,
 }
 
 pub const DEFAULT_THEME_MODE: &str = "auto";
@@ -44,6 +46,31 @@ pub const DEFAULT_LONGITUDE: f64 = 113.0562;
 /// 单页最大房型数：默认 6，允许 1..=20
 pub const DEFAULT_MAX_ROOMS_PER_PAGE: u32 = 6;
 pub const MAX_ROOMS_PER_PAGE_LIMIT: u32 = 20;
+/// 退房钟点时间默认值（24 小时制 HH:MM），仅用于页脚展示
+pub const DEFAULT_CHECKOUT_TIME: &str = "12:00";
+
+/// 规范化退房钟点时间：接受 `H:MM` / `HH:MM`（也容忍前后空白），输出 `HH:MM`；
+/// 非法（小时不在 00–23、分钟不在 00–59、格式不对）时回退默认 `12:00`。
+pub fn normalize_checkout_time(raw: &str) -> String {
+	let text = raw.trim();
+	let mut parts = text.split(':');
+	let (Some(h), Some(m), None) = (parts.next(), parts.next(), parts.next()) else {
+		return DEFAULT_CHECKOUT_TIME.into();
+	};
+	if h.is_empty() || m.is_empty() || h.len() > 2 || m.len() > 2 {
+		return DEFAULT_CHECKOUT_TIME.into();
+	}
+	if !h.chars().all(|c| c.is_ascii_digit()) || !m.chars().all(|c| c.is_ascii_digit()) {
+		return DEFAULT_CHECKOUT_TIME.into();
+	}
+	let (Ok(hour), Ok(minute)) = (h.parse::<u32>(), m.parse::<u32>()) else {
+		return DEFAULT_CHECKOUT_TIME.into();
+	};
+	if hour > 23 || minute > 59 {
+		return DEFAULT_CHECKOUT_TIME.into();
+	}
+	format!("{hour:02}:{minute:02}")
+}
 
 impl Default for Settings {
 	fn default() -> Self {
@@ -60,6 +87,7 @@ impl Default for Settings {
 			latitude: DEFAULT_LATITUDE,
 			longitude: DEFAULT_LONGITUDE,
 			max_rooms_per_page: DEFAULT_MAX_ROOMS_PER_PAGE,
+			checkout_time: DEFAULT_CHECKOUT_TIME.into(),
 		}
 	}
 }
@@ -91,6 +119,7 @@ impl Settings {
 		} else {
 			self.max_rooms_per_page.min(MAX_ROOMS_PER_PAGE_LIMIT)
 		};
+		self.checkout_time = normalize_checkout_time(&self.checkout_time);
 		self
 	}
 }
@@ -151,6 +180,31 @@ mod tests {
 		let mut s3 = Settings::default();
 		s3.max_rooms_per_page = 3;
 		assert_eq!(s3.sanitized().max_rooms_per_page, 3);
+	}
+
+	#[test]
+	fn checkout_time_default_normalize_and_fallback() {
+		// 默认 12:00；旧配置缺省该键时也取默认
+		assert_eq!(Settings::default().checkout_time, "12:00");
+		let legacy: Settings = serde_json::from_str(r#"{"pmsUrl":"http://pms.example.local:8080"}"#).unwrap();
+		assert_eq!(legacy.checkout_time, "12:00");
+		// 合法输入规范化
+		assert_eq!(normalize_checkout_time("14:30"), "14:30");
+		assert_eq!(normalize_checkout_time(" 8:05 "), "08:05");
+		assert_eq!(normalize_checkout_time("9:5"), "09:05");
+		assert_eq!(normalize_checkout_time("00:00"), "00:00");
+		assert_eq!(normalize_checkout_time("23:59"), "23:59");
+		// 非法输入回退 12:00
+		for bad in ["", "abc", "24:00", "12:60", "-1:00", "12:00:00", "12", "12:", ":30", "1 2:00", "123:00"] {
+			assert_eq!(normalize_checkout_time(bad), "12:00", "input {bad:?}");
+		}
+		// sanitized 链路
+		let mut s = Settings::default();
+		s.checkout_time = "13:45".into();
+		assert_eq!(s.sanitized().checkout_time, "13:45");
+		let mut bad = Settings::default();
+		bad.checkout_time = "99:99".into();
+		assert_eq!(bad.sanitized().checkout_time, "12:00");
 	}
 }
 

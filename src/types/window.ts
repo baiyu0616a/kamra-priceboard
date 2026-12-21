@@ -55,6 +55,8 @@ export interface AppSettings {
   longitude: number;
   /** 单页最多显示的房型数（默认 6）；超过该值或屏幕高度放不下时自动分页轮播 */
   maxRoomsPerPage: number;
+  /** 退房钟点时间 HH:MM（24 小时制，默认 12:00）；仅用于价牌页脚展示，不影响取数 */
+  checkoutTime: string;
 }
 
 export const DEFAULT_SETTINGS: Readonly<AppSettings> = Object.freeze({
@@ -70,4 +72,5 @@ export const DEFAULT_SETTINGS: Readonly<AppSettings> = Object.freeze({
   latitude: 23.6848,
   longitude: 113.0562,
   maxRoomsPerPage: 6,
+  checkoutTime: "12:00",
 });

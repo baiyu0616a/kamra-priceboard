@@ -1,6 +1,17 @@
-# 需求草案：配置项「退房钟点时间」（待确认）
+# 需求草案：配置项「退房钟点时间」（已确认并实施）
 
-日期：2026-12-21　状态：**待确认，未实施**
+日期：2026-12-21　状态：**已确认（仅展示方案 C）并完成实施**
+
+## 0. 最终确认结论（2026-12-21 19:53）
+
+| 确认项 | 你的选择 | 落地含义 |
+|---|---|---|
+| 用途 | **仅展示退房时间**（方案 C） | **不改变取数**：日期、房价、剩余房量仍按 KamraPMS 营业日（`business_date`）与现有接口；不做“到点切次日” |
+| 切日标题（Q2） | 标题自动切换（推荐） | 因选定 C 仅展示、不切日，此项**不启用**：中央标题固定「今日房价」、日期仍按营业日（若后续想启用“到点切次日 + 标题自动切换”，按 §2 实施即可） |
+| 默认值 | 固定 `12:00` | 不与 PMS `checkout_time` 自动同步；设置页可改 |
+| 页面展示 | **页脚显示** | 页脚：「房价与剩余房量由 KamraPMS 提供 · 退房时间 HH:MM」 |
+
+> 若你的本意其实是“到点切次日”（方案 A），告诉我即可按 §2 的规则追加实施（会改变日期/房价/房量取数夜）。
 
 ## 1. 配置项定义
 
@@ -77,3 +88,23 @@
 - 实网：临时把退房钟点设为已过时刻 → `fetch_board` 的报价入参 `check_in_date` 为 `business_date + 1`；恢复设置。
 - 真机：设置页把退房钟点设为当前时间后 1–2 分钟 → 到点后界面日期、房价、房量自动切换到次日（无需手动刷新），截图核对。
 - 回归：原有 16 项单测 + 构建 + 安装包；确保不再触碰已保存的凭据（沿用备份/恢复约定）。
+
+## 8. 实施记录（方案 C：仅展示，2026-12-21 19:57）
+
+**回退点（改动前）**：commit `d5a26dd`；分支 `backup/before-checkout-time`；标签 `backup-2026-12-21-before-checkout-time`；源码+安装包 zip 备份 `.workbuddy/backups/kamra-priceboard-src-2026-12-21-1958.zip`。
+
+**代码改动**（不涉及 `pms.rs` 取数与报价逻辑）：
+
+- Rust `settings.rs`：`Settings` 新增 `checkout_time: String`（默认 `"12:00"`），`normalize_checkout_time()` 校验/规范化（接受 `H:MM`/`HH:MM`，输出 `HH:MM`；小时 00–23、分钟 00–59；非法、缺省回退 `12:00`）；`sanitized()` 调用；新增单测 `checkout_time_default_normalize_and_fallback`（`cargo test` 共 **17 passed**）。
+- TS `types/window.ts`：`AppSettings.checkoutTime`、`DEFAULT_SETTINGS.checkoutTime = "12:00"`。
+- `SettingsView.vue`：「外观」区新增「退房钟点时间」输入（24 小时制 `HH:MM`，最长 5 位，默认占位 `12:00`）+ 校验提示 + 保存 payload + 回填。
+- `DisplayView.vue`：页脚改为「房价与剩余房量由 KamraPMS 提供 · 退房时间 {{ checkoutLabel }}」；`checkoutLabel` 对非法/缺失值回退 `12:00`，仅展示，不参与任何日期/报价/房量计算。
+- `useRoomRates.ts`：仅浏览器 Mock 预览支持 `?checkout=HH:MM` 覆盖（非 Tauri 环境）。
+- 文档：README、`docs/install-and-config.md`、本规格、测试记录；README 预览图按新页脚重新生成。
+
+**验证**：
+
+- `npm run build`（TS strict + Vite）通过；`cargo test` 17 passed / 1 ignored（实网测试未改动）。
+- Mock 截图：默认页脚「退房时间 12:00」；`?checkout=14:30` 页脚显示「退房时间 14:30」；设置页「外观」区显示退房钟点时间字段（值 12:00）。
+- 真机（已安装 release + 真实 PMS）：预设 `checkoutTime=13:30` 启动，页脚显示「房价与剩余房量由 KamraPMS 提供 · 退房时间 13:30」；测试结束已恢复原设置；**全程未读写凭据管理器**（凭据条目保持存在）。
+- 发布包重新构建（NSIS 13.82 MiB）并静默升级本机安装。

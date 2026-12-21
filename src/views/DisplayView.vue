@@ -36,6 +36,17 @@ const dateFallback = computed(
   () => snapshot.value?.businessDateSource === "local" && state.connection === "offline",
 );
 
+/** 页脚展示的退房钟点时间（HH:MM，非法/缺失回退 12:00；仅展示，不影响取数） */
+const checkoutLabel = computed(() => {
+  const raw = String(state.settings.checkoutTime ?? "").trim();
+  const m = /^(\d{1,2}):(\d{2})$/.exec(raw);
+  if (!m) return "12:00";
+  const hour = Number(m[1]);
+  const minute = Number(m[2]);
+  if (hour > 23 || minute > 59) return "12:00";
+  return `${String(hour).padStart(2, "0")}:${m[2]}`;
+});
+
 /** 卡片纵向间距：随可用高度轻微变化 */
 const gap = computed(() => {
   const h = areaH.value;
@@ -243,6 +254,8 @@ onBeforeUnmount(() => {
 
     <footer class="board__foot">
       <span>房价与剩余房量由 KamraPMS 提供</span>
+      <span class="board__foot-sep" aria-hidden="true">·</span>
+      <span>退房时间 {{ checkoutLabel }}</span>
     </footer>
   </main>
 </template>
@@ -399,10 +412,20 @@ onBeforeUnmount(() => {
 
 .board__foot {
   flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
   text-align: center;
   font-size: clamp(11.5px, 1.5vmin, 13px);
   letter-spacing: 0.06em;
   color: var(--color-text-secondary);
   padding-top: clamp(2px, 0.6vmin, 6px);
+  font-variant-numeric: tabular-nums;
+}
+
+.board__foot-sep {
+  opacity: 0.55;
 }
 </style>
