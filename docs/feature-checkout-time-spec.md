@@ -1,0 +1,79 @@
+# 需求草案：配置项「退房钟点时间」（待确认）
+
+日期：2026-12-21　状态：**待确认，未实施**
+
+## 1. 配置项定义
+
+| 项目 | 建议方案 |
+|---|---|
+| 名称 | 退房钟点时间（`checkoutTime`） |
+| 类型 | 24 小时制 `HH:MM`（00:00–23:59），精确到分钟 |
+| 默认值 | `12:00` |
+| 存储 | Tauri Store `settings.json`（非敏感配置）；Rust `Settings` 新增 `checkout_time: String` |
+| 校验 | 格式非法（如 `25:00`、`12:60`、空）时回退默认 `12:00`；前端输入框同步校验 |
+| 设置页位置 | 「刷新与库存」区（或「外观」区，最终随确认结果） |
+
+## 2. 语义（推荐方案 A：到点切到下一营业夜）
+
+> 这是当前最符合“电子房价牌”场景的理解；如你的本意是 B/C，见 §4。
+
+**取数基准日 `stayDate`（价牌展示的房价/房量适用夜）**：
+
+- 本地当前时间 **<** 退房钟点 → `stayDate = PMS 营业日期 business_date`
+- 本地当前时间 **≥** 退房钟点 → `stayDate = business_date + 1 天`
+
+示例（`business_date = 2026-12-18`，退房钟点 `12:00`）：
+
+| 本地时刻 | 展示的房价/房量夜 | 日期行 |
+|---|---|---|
+| 12-18 11:59 | 12-18 当晚 | 2026年12月18日 星期五 |
+| 12-18 12:00 起 | 12-19 当晚 | 2026年12月19日 星期六 |
+
+**取数影响**：
+
+- 报价 `kamra.api.get_quote`：`check_in_date = stayDate`、`check_out_date = stayDate + 1`（仍为 1 晚、2 成人、仅房费、含税总价 `amount_after_tax`）
+- 房量 `kamra.api.availability_calendar`：`start_date = stayDate`、`days = 1`，取 `cells[0].available`
+- 房型、排序、酒店品牌、Logo、营业日期来源逻辑不变（`booking_options` / `property_profile` / `front_desk_snapshot` 仍按 PMS 营业日期与缓存策略）
+- `business_date` 仍取自 PMS（夜审后才前进）；切日只影响“展示的房价夜”，不改写 PMS 数据
+
+**边界与时效**：
+
+- **到点即时生效**：除常规刷新周期外，额外计算“距下一个退房钟点的毫秒差”，到点立刻触发一次刷新（不等 60 秒）；常规刷新/手动刷新/重新连接同样按当前 `stayDate` 取数。
+- **夜审协同**：凌晨夜审后 `business_date` 已前进（如 03:00 变为 12-19），此时本地时间 < 12:00 → `stayDate = 12-19`，不会回退或跳两天。
+- **PMS 不可达**：保留最近一次成功快照与连接异常提示；营业日期回退本机日期时按同一规则计算 `stayDate`（仍显示“本机日期”标记）；恢复后按当前时刻取对应夜。
+- **跨日/跨月/跨年**：`stayDate = business_date + 1` 走日期加法（闰年、月末、年末均覆盖单测）。
+- **缓存**：`booking_options` / `property_profile` 缓存键不含 `stayDate`（不随切日失效）；`availability_calendar` 与 `get_quote` 每轮按 `stayDate` 实时取。
+
+## 3. 展示（待确认项见 §5）
+
+- 日期行显示 `stayDate` 的 `YYYY年MM月DD日 星期X`。
+- 标题「今日房价」在切到次日后是否变为「明日房价」/保持原标题/加“次日”角标 —— 见确认项 Q2。
+- 退房时间本身是否显示在页面上 —— 见确认项 Q4。
+- 设置页提示文案：如“到达该时间后，价牌自动切换到下一营业夜的房价与房量（默认 12:00）”。
+
+## 4. 其他候选语义（若与你的本意不符请指出）
+
+- **方案 B：传给 PMS 报价接口的 `check_out_time`**。`get_quote` 支持 `check_in_time` / `check_out_time`（HH:MM），但据 PMS 源码仅对**同日 day-use / 钟点房 / 分时段计划**计价生效；当前价牌是 1 晚过夜报价（`check_out_date = 入住日 + 1`），传 `check_out_time` 对过夜价基本无影响。如你要做钟点房/日用房价格展示，需要另外定义：适用房型、入住钟点、时长/分段规则、展示形式（会是新功能，不只是配置项）。
+- **方案 C：仅展示/覆盖提示**。只在界面显示“退房时间 12:00”（PMS `property_profile.checkout_time` 已有该字段，配置用于覆盖显示），不改变取数。实现最轻，但价牌数据不会随退房钟点变化。
+- **方案 A+B**：到点切次日 + 报价时附带 `check_out_time`（若后续要做钟点房）。
+
+## 5. 确认项（见对话中的 4 个问题）
+
+1. **用途**：A 到点切次日（推荐）/ A+B / 仅展示；
+2. **切日后标题**：自动切换「今日房价」↔「明日房价」（推荐）/ 固定「今日房价」+ 日期变 / 固定「今日房价」+“次日”角标；
+3. **默认值来源**：固定 `12:00`（推荐，可改）/ 首次读取 PMS `property_profile.checkout_time`（当前实测 12:00），之后以保存值为准；
+4. **页面是否显示退房时间**：不单独显示（推荐，仅参与切日计算）/ 日期行旁小字「退房 12:00」/ 页脚显示。
+
+## 6. 确认后的改动范围
+
+- **Rust**：`Settings.checkout_time`（默认 `12:00`、`sanitized` 校验）+ 单测；`pms.rs` 新增纯函数 `stay_date(business_date, now_local_minutes, checkout_minutes) -> (stayDate, is_next_day)` + 单测；`fetch_board` 用 `stayDate` 取房量与报价；快照新增 `stayDate` 与 `stayDateIsNext` 字段（`businessDate` 保留）。
+- **前端**：`AppSettings`/`DEFAULT_SETTINGS` 增加 `checkoutTime`；设置页新增时间输入（校验、保存）；`DisplayView` 用 `stayDate` 展示日期与标题逻辑；到点定时刷新（最近一次刷新调度到退房钟点整）；Mock 预览支持（`?checkout=HH:MM` 等）；`DateFallback` 逻辑沿用。
+- **文档**：README（功能/配置表/IPC 字段）、`docs/install-and-config.md`（配置表/数据规则）、`docs/test-checklist.md`（新增验证记录与现场项）、必要时 README 预览图。
+- **交付**：`npm run build`、`cargo test`（新增切日单测 + 实网测试断言 `get_quote` 日期）、Mock 截图、真机验证（把退房钟点设成 1–2 分钟后，观察自动从“今日”切到“明日”并截图）、重新构建 NSIS 安装包并升级安装、commit & push（`origin/main`）。
+
+## 7. 验证计划（确认后执行）
+
+- 单测：钟点前 1 分钟 / 钟点整 / 钟点后 1 分钟；跨月（12-31→01-01）、闰年（02-28→02-29）；非法配置回退；PMS 营业日已前进的凌晨场景。
+- 实网：临时把退房钟点设为已过时刻 → `fetch_board` 的报价入参 `check_in_date` 为 `business_date + 1`；恢复设置。
+- 真机：设置页把退房钟点设为当前时间后 1–2 分钟 → 到点后界面日期、房价、房量自动切换到次日（无需手动刷新），截图核对。
+- 回归：原有 16 项单测 + 构建 + 安装包；确保不再触碰已保存的凭据（沿用备份/恢复约定）。
