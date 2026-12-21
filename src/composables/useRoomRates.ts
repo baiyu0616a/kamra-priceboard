@@ -81,8 +81,14 @@ function mockRoomCountFromLocation(): number {
 
 function loadMock(): void {
   const snap = createMockSnapshot(mockRoomCountFromLocation());
+  // 仅离线预览：?per=N 覆盖单页最大房型数，便于核对分页效果
+  const perRaw = Number(new URLSearchParams(window.location.search).get("per"));
+  const perPage =
+    Number.isFinite(perRaw) && perRaw >= 1
+      ? Math.min(Math.trunc(perRaw), 20)
+      : DEFAULT_SETTINGS.maxRoomsPerPage;
   state.snapshot = snap;
-  state.settings = { ...DEFAULT_SETTINGS };
+  state.settings = { ...DEFAULT_SETTINGS, maxRoomsPerPage: perPage };
   state.connection = "online";
   state.lastSuccessAt = snap.fetchedAt;
   state.lastError = "";

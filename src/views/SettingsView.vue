@@ -82,6 +82,7 @@ const form = reactive({
   titleFont: "default" as TitleFont,
   latitude: 23.6848,
   longitude: 113.0562,
+  maxRoomsPerPage: 6,
 });
 
 interface MonitorOption {
@@ -141,6 +142,10 @@ function validate(includeCredentials: boolean): string {
   if (!Number.isFinite(lon) || lon < -180 || lon > 180) {
     return "所在地经度需为 -180 至 180 之间的数字";
   }
+  const perPage = Number(form.maxRoomsPerPage);
+  if (!Number.isFinite(perPage) || !Number.isInteger(perPage) || perPage < 1 || perPage > 20) {
+    return "单页最大房型数需为 1–20 之间的整数";
+  }
   if (includeCredentials) {
     const hasKey = form.apiKey.trim().length > 0;
     const hasSecret = form.apiSecret.trim().length > 0;
@@ -161,6 +166,7 @@ function applySettingsToForm(settings: AppSettings): void {
   form.titleFont = settings.titleFont;
   form.latitude = settings.latitude;
   form.longitude = settings.longitude;
+  form.maxRoomsPerPage = settings.maxRoomsPerPage;
 }
 
 async function loadAll(): Promise<void> {
@@ -268,6 +274,7 @@ async function handleSave(): Promise<void> {
       titleFont: form.titleFont,
       latitude: Number(form.latitude),
       longitude: Number(form.longitude),
+      maxRoomsPerPage: Math.trunc(Number(form.maxRoomsPerPage)),
     };
     const saved = await saveSettings(payload);
     applySettingsToForm(saved);
@@ -522,6 +529,27 @@ onMounted(() => {
               </select>
               <p class="field__hint">
                 作用于酒店名称与「今日房价」标题；默认保持现有系统字体，可切换为内置「可画榜书 CN」
+              </p>
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="set-max-rooms">单页最大房型数</label>
+            <div class="field__control">
+              <div class="inline-control">
+                <input
+                  id="set-max-rooms"
+                  v-model.number="form.maxRoomsPerPage"
+                  class="input input--num"
+                  type="number"
+                  min="1"
+                  max="20"
+                  step="1"
+                />
+                <span class="unit">个 / 页</span>
+              </div>
+              <p class="field__hint">
+                默认 6 个。房型数量超过该值时自动分页轮播（约 7 秒一页，底部圆点指示）；屏幕高度放不下时会进一步减少每页数量，保证卡片可读、不截断
               </p>
             </div>
           </div>

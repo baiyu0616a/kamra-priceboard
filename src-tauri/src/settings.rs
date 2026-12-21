@@ -32,6 +32,8 @@ pub struct Settings {
 	pub latitude: f64,
 	/// 所在地经度（东经为正）
 	pub longitude: f64,
+	/// 单页最多显示的房型数（默认 6）；房型数量超过该值或屏幕高度放不下时自动分页轮播
+	pub max_rooms_per_page: u32,
 }
 
 pub const DEFAULT_THEME_MODE: &str = "auto";
@@ -39,6 +41,9 @@ pub const DEFAULT_TITLE_FONT: &str = "default";
 /// 默认坐标：示例位置（酒店所在地）
 pub const DEFAULT_LATITUDE: f64 = 23.6848;
 pub const DEFAULT_LONGITUDE: f64 = 113.0562;
+/// 单页最大房型数：默认 6，允许 1..=20
+pub const DEFAULT_MAX_ROOMS_PER_PAGE: u32 = 6;
+pub const MAX_ROOMS_PER_PAGE_LIMIT: u32 = 20;
 
 impl Default for Settings {
 	fn default() -> Self {
@@ -54,6 +59,7 @@ impl Default for Settings {
 			title_font: DEFAULT_TITLE_FONT.into(),
 			latitude: DEFAULT_LATITUDE,
 			longitude: DEFAULT_LONGITUDE,
+			max_rooms_per_page: DEFAULT_MAX_ROOMS_PER_PAGE,
 		}
 	}
 }
@@ -79,6 +85,12 @@ impl Settings {
 		if !self.longitude.is_finite() || !(-180.0..=180.0).contains(&self.longitude) {
 			self.longitude = DEFAULT_LONGITUDE;
 		}
+		// 0 或超界回退默认 6；其余钳制到 1..=20
+		self.max_rooms_per_page = if self.max_rooms_per_page == 0 {
+			DEFAULT_MAX_ROOMS_PER_PAGE
+		} else {
+			self.max_rooms_per_page.min(MAX_ROOMS_PER_PAGE_LIMIT)
+		};
 		self
 	}
 }
@@ -119,6 +131,26 @@ mod tests {
 		assert_eq!(c2.title_font, "kebao");
 		assert!((c2.latitude + 33.87).abs() < 1e-9);
 		assert!((c2.longitude - 151.21).abs() < 1e-9);
+	}
+
+	#[test]
+	fn max_rooms_per_page_defaults_and_clamps() {
+		// 默认 6
+		assert_eq!(Settings::default().max_rooms_per_page, 6);
+		assert_eq!(Settings::default().sanitized().max_rooms_per_page, 6);
+		// 缺省字段（旧版本 settings.json 无该键）反序列化后取默认 6
+		let legacy: Settings = serde_json::from_str(r#"{"pmsUrl":"http://pms.example.local:8080"}"#).unwrap();
+		assert_eq!(legacy.max_rooms_per_page, 6);
+		// 0 回退默认 6；超上限钳制到 20；合法值原样保留
+		let mut s = Settings::default();
+		s.max_rooms_per_page = 0;
+		assert_eq!(s.sanitized().max_rooms_per_page, 6);
+		let mut s2 = Settings::default();
+		s2.max_rooms_per_page = 99;
+		assert_eq!(s2.sanitized().max_rooms_per_page, 20);
+		let mut s3 = Settings::default();
+		s3.max_rooms_per_page = 3;
+		assert_eq!(s3.sanitized().max_rooms_per_page, 3);
 	}
 }
 

@@ -53,6 +53,8 @@ export interface AppSettings {
   titleFont: TitleFont;
   latitude: number;
   longitude: number;
+  /** 单页最多显示的房型数（默认 6）；超过该值或屏幕高度放不下时自动分页轮播 */
+  maxRoomsPerPage: number;
 }
 
 export const DEFAULT_SETTINGS: Readonly<AppSettings> = Object.freeze({
@@ -67,4 +69,5 @@ export const DEFAULT_SETTINGS: Readonly<AppSettings> = Object.freeze({
   titleFont: "default",
   latitude: 23.6848,
   longitude: 113.0562,
+  maxRoomsPerPage: 6,
 });

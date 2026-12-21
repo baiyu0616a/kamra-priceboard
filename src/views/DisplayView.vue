@@ -20,6 +20,8 @@ const GAP_MAX = 16;
 const MIN_CARD_HEIGHT = 88;
 const MAX_CARD_HEIGHT = 176;
 const PAGE_INTERVAL_MS = 7000;
+const MAX_ROOMS_PER_PAGE_FALLBACK = 6;
+const MAX_ROOMS_PER_PAGE_LIMIT = 20;
 
 const roomsArea = ref<HTMLElement | null>(null);
 const areaH = ref(0);
@@ -41,29 +43,38 @@ const gap = computed(() => {
   return Math.min(GAP_MAX, Math.max(GAP_MIN, h * 0.012));
 });
 
-/** 单页最多可容纳的卡片数（按最小可读高度估算） */
-const pageSize = computed(() => {
+/** 设置页配置的单页最大房型数（默认 6，范围 1–20） */
+const configuredMaxRooms = computed(() => {
+  const raw = Number(state.settings.maxRoomsPerPage);
+  const n = Math.trunc(raw);
+  if (!Number.isFinite(n) || n < 1) return MAX_ROOMS_PER_PAGE_FALLBACK;
+  return Math.min(n, MAX_ROOMS_PER_PAGE_LIMIT);
+});
+
+/** 按屏幕可用高度估算的单页容量（保证卡片不低于最小可读高度；未测量时为无限） */
+const heightCapacity = computed(() => {
   const h = areaH.value;
-  if (h <= 0) return Math.max(1, rooms.value.length);
+  if (h <= 0) return Number.POSITIVE_INFINITY;
   const g = gap.value;
   return Math.max(1, Math.floor((h + g) / (MIN_CARD_HEIGHT + g)));
 });
+
+/** 单页最多显示的卡片数 = min(设置页配置的最大值, 屏幕高度可容纳数) */
+const pageSize = computed(() => Math.max(1, Math.min(configuredMaxRooms.value, heightCapacity.value)));
 
 interface RoomPage {
   key: string;
   rooms: RoomRate[];
 }
 
-/** 分页：尽量均分（如 12 个房型、每页 10 → 6 + 6，而不是 10 + 2） */
+/** 分页：按单页上限顺序装满，超出部分自动翻到下一页（7 个房型、上限 6 → 6 + 1；12 个 → 6 + 6） */
 const pages = computed<RoomPage[]>(() => {
   const list = rooms.value as RoomRate[];
   if (list.length === 0) return [];
   const size = pageSize.value;
-  const count = Math.max(1, Math.ceil(list.length / size));
-  const per = Math.ceil(list.length / count);
   const out: RoomPage[] = [];
-  for (let i = 0; i < list.length; i += per) {
-    out.push({ key: `p${i}`, rooms: list.slice(i, i + per) });
+  for (let i = 0; i < list.length; i += size) {
+    out.push({ key: `p${i}`, rooms: list.slice(i, i + size) });
   }
   return out;
 });
@@ -206,7 +217,7 @@ onBeforeUnmount(() => {
 
     <!-- 房型卡片区 -->
     <section v-else ref="roomsArea" class="rooms">
-      <div class="rooms__track" :style="trackStyle">
+      <div class="rooms__track" :class="{ 'rooms__track--paged': pageCount > 1 }" :style="trackStyle">
         <Transition name="roompage" mode="out-in">
           <div :key="safePageIndex" class="rooms__page">
             <RoomTypeCard
@@ -272,6 +283,11 @@ onBeforeUnmount(() => {
   min-height: 0;
   height: 100%;
   overflow: hidden;
+}
+
+/* 分页时底部给圆点指示器留出空间，避免贴近最后一张卡片 */
+.rooms__track--paged {
+  padding-bottom: 16px;
 }
 
 .rooms__page {
