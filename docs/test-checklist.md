@@ -227,3 +227,18 @@ Rust 单元测试覆盖：`normalize_base`（地址校验）、`rewrite_logo_url
 - 样式：鼠尾草浅底（`--color-ok-bg`）+ 1.5px 描边（`--color-sage-soft`）+ 轻阴影；标签 650 字重 `14–18px`；时间 `22–28px` / 800 字重 / 价格色（`--color-text-price`），等宽数字，深浅主题自适应。
 - 验证：Mock 浅色/深色截图确认远近清晰；README 预览图同步重生成；真机升级后第二屏（`1920,-575,768×1360`）实拍确认，实时数据与刷新时间正常（20:38:55），页脚仍只显示「房价与剩余房量由 KamraPMS 提供」。
 - 现场可复核：在 KamraPMS 禁用/启用一个房型，等下一轮自动刷新（≤60 秒）确认价牌房型随之增减，无需重启或手动重连。
+
+---
+
+## 八、方案 A：从 Alt+Tab 切换器与任务栏隐藏（skipTaskbar，2026-12-30）
+
+- **选型**：老板确认采用方案 A（Tauri 原生 `skipTaskbar`）。
+- **回退点**：分支 `backup/before-skip-taskbar`、标签 `backup-2026-12-30-before-skip-taskbar`（= `a8342ee`）；源码+安装包备份 `.workbuddy/backups/kamra-priceboard-src-2026-12-30-0140.zip`（79 条目，约 27.7 MB）。
+- **改动**：`src-tauri/tauri.conf.json` 主窗口 `"skipTaskbar": true`（无其他代码改动）。
+- **原理**：本项目使用的 tao 0.38 在 Windows 上通过 `ITaskbarList::DeleteTab(hwnd)` 移除任务栏页签（不是 `WS_EX_TOOLWINDOW` 扩展样式）。
+- **实测（已安装 release，01:42 构建）**：
+  - 进程正常；窗口仍在第二屏 `(1920,-575,768×1360)` 全屏显示，实时数据与刷新正常。
+  - 窗口扩展样式 `0x00040010`（`WS_EX_APPWINDOW | WS_EX_ACCEPTFILES`，未设置 toolwindow）——符合 tao 走 ITaskbarList 的实现。
+  - 模拟真实 Alt+Tab（按住 Alt → 按 Tab → 截屏 → Esc 取消 → 松开）：切换器列出 Chrome / WorkBuddy / PowerShell / 智能门锁管理软件 / WPS 共 5 个窗口，**不含「Kamra 电子房价牌」**；Esc 取消后前台窗口仍是价牌，未发生误切换（切换器局部截图留存于 `.workbuddy/alt-tab-switcher.png`，未入库）。
+  - 结论：本机 Windows 11 上方案 A 已满足“Alt+Tab 不出现价牌窗口”。若在个别 Windows 版本发现 `DeleteTab` 仅隐藏任务栏而仍出现在 Alt+Tab，可升级为方案 B（`WS_EX_TOOLWINDOW`）。
+- **注意事项**：任务栏按钮同样被隐藏（预期）；管理入口为价牌屏右键菜单或再次启动快捷方式（单实例唤起）；建议保持「窗口置顶」开启（当前用户设置为关闭，故窗口可能被其它窗口盖住）。

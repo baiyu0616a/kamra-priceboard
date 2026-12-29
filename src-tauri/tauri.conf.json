@@ -28,7 +28,7 @@
         "closable": true,
         "shadow": false,
         "center": false,
-        "skipTaskbar": false
+        "skipTaskbar": true
       }
     ],
     "security": {
